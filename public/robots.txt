@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://qr-studio-66y.pages.dev/sitemap.xml
