@@ -11,6 +11,7 @@ export default function App() {
   const { t, i18n } = useTranslation()
   const [url, setUrl] = useState('')
   const [generatedUrl, setGeneratedUrl] = useState('')
+  const [caption, setCaption] = useState('')
   const [error, setError] = useState('')
   const [foreground, setForeground] = useState('#172554')
   const [background, setBackground] = useState('#FFFFFF')
@@ -62,7 +63,74 @@ export default function App() {
     if (!qrRef.current || !generatedUrl) return
     setBusy(true)
     try {
-      await qrRef.current.download({ name: 'qr-studio', extension })
+      const cleanCaption = caption.trim()
+      if (!cleanCaption) {
+        await qrRef.current.download({ name: 'qr-studio', extension })
+        return
+      }
+      const qrBlob = await qrRef.current.getRawData(extension)
+      if (!qrBlob) throw new Error('Unable to export QR code')
+      const saveBlob = (blob: Blob) => {
+        const objectUrl = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = objectUrl
+        anchor.download = 'qr-studio.' + extension
+        anchor.click()
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+      }
+      const wrapText = (text: string, maxLength: number) => text.split('\n').flatMap((paragraph) => {
+        const words = paragraph.split(/\s+/).filter(Boolean)
+        const lines: string[] = []
+        let line = ''
+        for (const word of words) {
+          const next = line ? line + ' ' + word : word
+          if (next.length > maxLength && line) { lines.push(line); line = word } else line = next
+        }
+        lines.push(line)
+        return lines
+      })
+      const escapeXml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!)
+      if (extension === 'png') {
+        const imageUrl = URL.createObjectURL(qrBlob)
+        try {
+          const image = new Image()
+          image.src = imageUrl
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('Canvas is unavailable')
+          const size = 640
+          const lines = wrapText(cleanCaption, 38)
+          const lineHeight = 34
+          const captionHeight = 28 + lines.length * lineHeight + 20
+          canvas.width = size
+          canvas.height = size + captionHeight
+          context.fillStyle = '#FFFFFF'
+          context.fillRect(0, 0, canvas.width, canvas.height)
+          context.drawImage(image, 0, 0, size, size)
+          context.fillStyle = '#172033'
+          context.font = '24px Arial, sans-serif'
+          context.textAlign = 'center'
+          context.textBaseline = 'middle'
+          lines.forEach((line, index) => context.fillText(line, size / 2, size + 28 + index * lineHeight + lineHeight / 2, size - 48))
+          const output = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png'))
+          saveBlob(output)
+        } finally {
+          URL.revokeObjectURL(imageUrl)
+        }
+      } else {
+        const source = await qrBlob.text()
+        const root = source.match(/<svg\b([^>]*)>/i)
+        const viewBox = root?.[1].match(/viewBox="([^"]+)"/i)?.[1] || '0 0 640 640'
+        const inner = source.replace(/<svg\b[^>]*>/i, '').replace(/<\/svg>\s*$/i, '')
+        const lines = wrapText(cleanCaption, 48)
+        const lineHeight = 34
+        const captionHeight = 28 + lines.length * lineHeight + 20
+        const height = 640 + captionHeight
+        const textElements = lines.map((line, index) => '<text x="320" y="' + (640 + 28 + index * lineHeight + lineHeight / 2) + '" text-anchor="middle" dominant-baseline="middle" font-family="Arial, sans-serif" font-size="24" fill="#172033">' + escapeXml(line) + '</text>').join('')
+        const output = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="' + height + '" viewBox="0 0 640 ' + height + '"><rect width="100%" height="100%" fill="#fff"/><svg x="0" y="0" width="640" height="640" viewBox="' + viewBox + '">' + inner + '</svg>' + textElements + '</svg>'
+        saveBlob(new Blob([output], { type: 'image/svg+xml;charset=utf-8' }))
+      }
     } finally {
       setBusy(false)
     }
@@ -137,6 +205,11 @@ export default function App() {
                 {logo ? <button className="upload-button uploaded" onClick={() => { setLogo(null); setLogoUrl('') }}><Check size={15} /> {logo.name.length > 15 ? logo.name.slice(0, 12) + '…' : logo.name}<X size={14} /></button> : <button className="upload-button" onClick={() => fileRef.current?.click()}><Upload size={15} /> {t('uploadLogo')}</button>}
                 <input ref={fileRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => changeLogo(e.target.files?.[0])} />
               </div>
+              <label className="caption-control">
+                <span>{t('captionLabel')}</span>
+                <textarea value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={t('captionPlaceholder')} maxLength={180} rows={2} />
+                <small>{t('captionHint')}</small>
+              </label>
             </div>
           </div>
 

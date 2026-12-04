@@ -13,6 +13,7 @@ const resources = {
     secure: 'Private by design', secureText: 'Your link and logo never leave this device.',
     invalid: 'Please enter a valid http:// or https:// URL.', tooLong: 'This URL is too long to create a reliable QR code.',
     logoInvalid: 'Choose a PNG, JPEG or WebP image under 5 MB.', reset: 'Reset colors',
+    captionLabel: 'Text below QR code (optional)', captionPlaceholder: 'Add a title, note, or instructions?', captionHint: 'This text will appear below the QR code in downloaded files.',
     footer: 'Made for links worth sharing.', privacy: 'Your data stays on your device',
     scanTip: 'Tip: test your QR code with a phone before printing.',
   }},
