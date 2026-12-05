@@ -163,8 +163,8 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="QR Studio home">
-          <span className="brand-mark"><QrCode size={21} strokeWidth={2.3} /></span>
-          <span>qr<span className="brand-light">studio</span><span className="brand-period">.</span></span>
+          <img className="brand-logo" src="/qr-studio-logo.png" alt="QR Studio" />
+          <span>QR Studio<span className="brand-period">.</span></span>
         </a>
         <div className="top-actions">
           <span className="privacy-chip"><LockKeyhole size={13} /> {t('privacy')}</span>
@@ -235,7 +235,7 @@ export default function App() {
         <section className="trust-strip"><div><span className="trust-icon"><LockKeyhole size={17} /></span><span><strong>{t('secure')}</strong><small>{t('secureText')}</small></span></div><div><span className="trust-icon"><Palette size={17} /></span><span><strong>Made to be yours</strong><small>Personalize every detail, instantly.</small></span></div><div><span className="trust-icon"><Download size={17} /></span><span><strong>Ready for anywhere</strong><small>Export crisp PNG and SVG files.</small></span></div></section>
       </main>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><QrCode size={17} /></span><span>qr<span className="brand-light">studio</span><span className="brand-period">.</span></span></a><span>{t('footer')}</span><span className="footer-right">© {currentYear} QR Studio</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><img className="brand-logo" src="/qr-studio-logo.png" alt="QR Studio" /><span>QR Studio<span className="brand-period">.</span></span></a><span>{t('footer')}</span><span className="footer-right">© {currentYear} QR Studio</span></footer>
     </div>
   )
 }
